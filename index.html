@@ -250,6 +250,7 @@ const DATA = {
   </div>
   <div class="header-right">
     <span class="last-updated" id="lastUpdatedLabel"></span>
+    <span style="font-size:10px;padding:3px 10px;border-radius:20px;background:#111827;border:1px solid #1e2a3a;" id="sheetStatus">Connecting to Sheets…</span>
     <a class="ig-link" href="https://instagram.com/bakarfitness" target="_blank">@bakarfitness ↗</a>
   </div>
 </div>
@@ -452,6 +453,31 @@ const DATA = {
      RENDER ENGINE — do not edit
      ══════════════════════════ -->
 <script>
+// ── Live Google Sheets connection ──
+const SHEET_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTHQb2xMo9l1rzV0RZFXs7Eg9kll3fWlegV854vlGEvcGMjr3erMOCyWz1iUS7TgHS7Rj2c5sK1Uot_/pub?gid=1751673644&single=true&output=csv";
+
+async function loadFromSheets() {
+  try {
+    const res = await fetch(SHEET_CSV + "&t=" + Date.now()); // bust cache
+    const text = await res.text();
+    const rows = text.trim().split("\n").slice(1); // skip header row
+    rows.forEach(row => {
+      const cols = row.split(",");
+      const key = cols[0].trim();
+      const val = cols[1] ? cols[1].trim() : "";
+      if (key && val !== "" && DATA.hasOwnProperty(key)) {
+        DATA[key] = isNaN(val) ? val : parseFloat(val);
+      }
+    });
+    document.getElementById("sheetStatus").textContent = "Live — synced from Google Sheets";
+    document.getElementById("sheetStatus").style.color = "#34d399";
+  } catch(e) {
+    document.getElementById("sheetStatus").textContent = "Offline — showing last saved data";
+    document.getElementById("sheetStatus").style.color = "#f59e0b";
+  }
+  render();
+}
+
 function fmt(n) {
   if (n === null || n === undefined) return "—";
   if (n === 0) return "0";
@@ -471,9 +497,13 @@ function pillarClass(p) {
   return m[p] || "pillar-identity";
 }
 
+function render() {
+// clear any dynamic containers so re-renders don't duplicate
+["formatBars","reelsBody","goalsList","intelList","pillarLegend","weekGrid","funnelWrap","viralInsights"].forEach(id => { const el = document.getElementById(id); if(el) el.innerHTML = ""; });
+
 // Days until goal
 const goalDate = new Date(DATA.goalDate);
-const today = new Date("2026-05-15");
+const today = new Date();
 const daysLeft = Math.ceil((goalDate - today) / (1000*60*60*24));
 const revGap = Math.max(0, DATA.revenueGoal - DATA.revenueThisMonth);
 const closesNeeded = Math.ceil(revGap / DATA.avgDealValue);
@@ -671,6 +701,10 @@ insights.forEach(ins => {
 // ICP card
 document.getElementById("icpBalance").textContent = "$" + DATA.stripeBalance.toLocaleString() + " CAD";
 document.getElementById("icpMRR").textContent = "$" + DATA.mrr + " CAD / mo";
+} // end render()
+
+// Boot — load from Sheets, fall back to hardcoded DATA if offline
+loadFromSheets();
 </script>
 </body>
 </html>
