@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bakar Fitness — Command Centre</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #080b12; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; }
+
+    /* HEADER */
+    .header { background: #0d1117; border-bottom: 1px solid #1e2a3a; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; }
+    .header-left { display: flex; align-items: center; gap: 14px; }
+    .logo { font-size: 20px; font-weight: 800; color: #fff; letter-spacing: -0.5px; }
+    .logo span { color: #f59e0b; }
+    .badge { background: #1e3a5f; color: #60a5fa; font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 20px; letter-spacing: 0.8px; }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .last-updated { font-size: 11px; color: #4b5563; }
+    .ig-link { background: linear-gradient(135deg, #833ab4, #fd1d1d, #fcb045); color: #fff; font-size: 12px; font-weight: 700; padding: 6px 14px; border-radius: 6px; text-decoration: none; }
+
+    /* GOAL BANNER */
+    .goal-banner { background: linear-gradient(90deg, #0a1628, #0d1117); border-bottom: 1px solid #1e3a5f; padding: 10px 28px; display: flex; align-items: center; gap: 0; }
+    .banner-item { flex: 1; padding: 0 20px; }
+    .banner-item:first-child { padding-left: 0; }
+    .banner-val { font-size: 22px; font-weight: 800; color: #f59e0b; line-height: 1; }
+    .banner-val.blue { color: #60a5fa; }
+    .banner-val.red { color: #f87171; }
+    .banner-val.green { color: #34d399; }
+    .banner-lbl { font-size: 9px; color: #4b5563; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 3px; }
+    .banner-divider { width: 1px; height: 36px; background: #1e2a3a; flex-shrink: 0; }
+
+    /* METRICS STRIP */
+    .metrics-strip { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1px; background: #1e2a3a; border-bottom: 1px solid #1e2a3a; }
+    .metric-chip { background: #0d1117; padding: 11px 13px; display: flex; flex-direction: column; gap: 3px; }
+    .metric-chip .val { font-size: 17px; font-weight: 700; color: #fff; }
+    .metric-chip .val.blue { color: #60a5fa; }
+    .metric-chip .val.green { color: #34d399; }
+    .metric-chip .val.amber { color: #f59e0b; }
+    .metric-chip .val.purple { color: #a78bfa; }
+    .metric-chip .lbl { font-size: 9px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.4px; }
+    .metric-chip .chg { font-size: 9px; color: #34d399; }
+
+    /* SECTION LABEL */
+    .section-label { padding: 16px 24px 4px; font-size: 10px; color: #374151; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; }
+
+    /* CARDS */
+    .card { background: #0d1117; border: 1px solid #1e2a3a; border-radius: 12px; padding: 18px; }
+    .card-title { font-size: 11px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px; }
+    .card-subtitle { font-size: 10px; color: #374151; margin-bottom: 14px; }
+
+    /* MAIN GRID */
+    .main { display: grid; grid-template-columns: 1fr 310px 300px; gap: 14px; padding: 14px 24px; }
+
+    /* GROWTH CHART */
+    .chart-legend { display: flex; gap: 16px; margin-bottom: 10px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 10px; color: #9ca3af; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    /* REVENUE CARD */
+    .revenue-big { font-size: 38px; font-weight: 800; color: #f59e0b; line-height: 1; margin-bottom: 4px; }
+    .rev-bar-track { height: 10px; background: #1e2a3a; border-radius: 5px; overflow: hidden; margin-bottom: 6px; }
+    .rev-bar-fill { height: 100%; background: linear-gradient(90deg, #059669, #34d399); border-radius: 5px; }
+    .rev-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #111827; }
+    .rev-row:last-child { border-bottom: none; }
+    .rev-row .rl { font-size: 11px; color: #6b7280; }
+    .rev-row .rv { font-size: 12px; font-weight: 700; color: #fff; }
+    .rv.green { color: #34d399; } .rv.red { color: #f87171; } .rv.amber { color: #f59e0b; }
+
+    /* CONTENT INTEL */
+    .intel-item { padding: 8px 0; border-bottom: 1px solid #111827; }
+    .intel-item:last-child { border-bottom: none; }
+    .intel-topic { font-size: 10px; color: #9ca3af; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .intel-row { display: flex; gap: 5px; }
+    .intel-stat { flex: 1; background: #111827; border-radius: 5px; padding: 5px 4px; text-align: center; }
+    .intel-stat .iv { font-size: 12px; font-weight: 700; color: #60a5fa; }
+    .intel-stat.saves .iv { color: #f59e0b; }
+    .intel-stat.shares .iv { color: #34d399; }
+    .intel-stat.viral .iv { color: #a78bfa; }
+    .intel-stat .il { font-size: 8px; color: #374151; margin-top: 1px; }
+
+    /* REELS TABLE */
+    table { width: 100%; border-collapse: collapse; }
+    thead th { font-size: 9px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.4px; padding: 7px 7px; text-align: left; border-bottom: 1px solid #1e2a3a; }
+    tbody tr { border-bottom: 1px solid #111827; transition: background 0.15s; }
+    tbody tr:hover { background: #111827; }
+    tbody td { padding: 8px 7px; font-size: 11px; color: #d1d5db; }
+    td.views { color: #60a5fa; font-weight: 700; }
+    td.rank { color: #374151; font-weight: 800; width: 20px; }
+    td.rate-save { color: #f59e0b; font-weight: 600; }
+    td.rate-share { color: #34d399; font-weight: 600; }
+    .pillar-tag { font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+    .pillar-identity { background: #1e3a5f; color: #60a5fa; }
+    .pillar-mindset { background: #1f2937; color: #a78bfa; }
+    .pillar-nutrition { background: #064e3b; color: #34d399; }
+    .pillar-transformation { background: #2e1065; color: #c4b5fd; }
+    .pillar-faith { background: #451a03; color: #fbbf24; }
+    .pillar-process { background: #0c1a2e; color: #93c5fd; }
+
+    /* GOALS */
+    .goal-item { margin-bottom: 13px; }
+    .goal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+    .goal-name { font-size: 11px; color: #d1d5db; display: flex; align-items: center; gap: 5px; }
+    .goal-val { font-size: 10px; color: #6b7280; }
+    .goal-track { height: 6px; background: #1e2a3a; border-radius: 3px; overflow: hidden; }
+    .goal-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #059669, #34d399); }
+    .goal-fill.warning { background: linear-gradient(90deg, #d97706, #f59e0b); }
+    .goal-fill.danger { background: linear-gradient(90deg, #dc2626, #f87171); }
+
+    /* WEEKLY TRACKER */
+    .week-days-label { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 4px; }
+    .week-days-label span { text-align: center; font-size: 8px; color: #374151; text-transform: uppercase; }
+    .week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 6px; }
+    .week-day { aspect-ratio: 1; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; border: 1px solid #1e2a3a; color: #374151; background: #111827; }
+    .week-day.posted { background: #059669; border-color: #059669; color: #fff; }
+    .week-day.today { border-color: #60a5fa; color: #60a5fa; }
+
+    /* PILLARS */
+    .pillar-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 10px; }
+    .pillar-legend-item { display: flex; align-items: center; gap: 5px; font-size: 10px; color: #9ca3af; }
+    .pillar-legend-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+
+    /* FORMAT BARS */
+    .format-bar-wrap { margin-bottom: 11px; }
+    .format-label { display: flex; justify-content: space-between; font-size: 11px; color: #9ca3af; margin-bottom: 5px; }
+    .format-label span:last-child { color: #fff; font-weight: 600; }
+    .bar-track { height: 8px; background: #1e2a3a; border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 4px; }
+    .bar-blue { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+    .bar-amber { background: linear-gradient(90deg, #d97706, #f59e0b); }
+    .bar-red { background: linear-gradient(90deg, #dc2626, #f87171); }
+
+    /* FUNNEL */
+    .funnel-wrap { display: flex; flex-direction: column; gap: 10px; }
+    .funnel-label { display: flex; justify-content: space-between; font-size: 10px; color: #6b7280; margin-bottom: 3px; }
+    .funnel-bar-track { height: 30px; background: #111827; border-radius: 6px; overflow: hidden; }
+    .funnel-bar-fill { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 12px; font-size: 15px; font-weight: 800; color: #fff; min-width: 10%; }
+
+    /* SALES STRIP */
+    .outreach-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; padding: 0 24px 4px; }
+    .outreach-card { background: #0d1117; border: 1px solid #1e2a3a; border-radius: 10px; padding: 14px; }
+    .outreach-val { font-size: 26px; font-weight: 800; color: #fff; margin-bottom: 3px; }
+    .outreach-lbl { font-size: 9px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; }
+    .outreach-sub { font-size: 10px; color: #374151; margin-top: 3px; }
+
+    /* INSIGHTS */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 24px 14px; }
+    .insight-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid #111827; }
+    .insight-item:last-child { border-bottom: none; }
+    .insight-icon { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+    .insight-text { font-size: 11px; color: #9ca3af; line-height: 1.5; }
+    .insight-text strong { color: #e2e8f0; }
+
+    /* ICP */
+    .icp-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #111827; font-size: 11px; }
+    .icp-row:last-child { border-bottom: none; }
+    .icp-row .ik { color: #6b7280; }
+    .icp-row .iv { color: #e2e8f0; font-weight: 600; text-align: right; }
+    .iv.amber { color: #f59e0b; } .iv.green { color: #34d399; }
+
+    @media (max-width: 1200px) {
+      .main { grid-template-columns: 1fr 1fr; }
+      .metrics-strip { grid-template-columns: repeat(6, 1fr); }
+      .outreach-strip { grid-template-columns: repeat(3, 1fr); }
+      .two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════
+     UPDATE THIS BLOCK WEEKLY
+     ══════════════════════════ -->
+<script>
+const DATA = {
+  handle: "@bakarfitness",
+  lastUpdated: "May 15, 2026",
+  goalDate: "2026-09-30",
+
+  // ── Instagram (update weekly from Insights) ──
+  followers: 6452,
+  followersGoal: 10000,
+  newFollowers: 116,
+  impressions: 239639,
+  reach: 79126,
+  profileVisits: 6914,
+  linkTaps: 127,
+  engagement: 23948,
+  accountsEngaged: 14693,
+  engagementRate: 30.3,
+  postsThisMonth: 28,
+  reelsThisWeek: 0,       // how many reels posted Mon–today this week
+  reelGoalPerWeek: 7,
+
+  // ── Business (from Stripe + Google Sheet) ──
+  revenueThisMonth: 0,
+  revenueGoal: 20000,
+  stripeBalance: 1519.75,
+  mrr: 140,
+  clientsActive: 5,
+  clientSpotsTotal: 20,   // max clients you can handle at once
+  avgDealValue: 1200,
+  dmsThisMonth: 0,
+  callsBooked: 0,
+  callsCompleted: 0,
+  closedThisMonth: 0,
+
+  // ── Growth History (add new row each week) ──
+  growthHistory: {
+    labels:      ["Apr 3",  "Apr 10", "Apr 17", "Apr 24", "May 1",  "May 8",  "May 15"],
+    followers:   [6100,     6150,     6220,     6300,     6380,     6440,     6452],
+    impressions: [38000,    42000,    45000,    48000,    51000,    52000,    239639],
+    reach:       [18000,    20000,    22000,    24000,    26000,    27000,    79126],
+  },
+
+  // ── Format Performance ──
+  formats: [
+    { name: "Reels",   views: 185721 },
+    { name: "Stories", views: 54158  },
+    { name: "Posts",   views: 0      },
+  ],
+
+  // ── Top Reels (all-time, ranked by views) ──
+  topReels: [
+    { topic: "Whoever leaves A HARAM — and returns it to Allah",  pillar: "Faith",    views: 639056, saves: 6051, shares: 9748, comments: 282 },
+    { topic: "\"Your never gonna change\" — prove them wrong",    pillar: "Mindset",  views: 300473, saves: 1519, shares: 1335, comments: 263 },
+    { topic: "POV: The Boring Muslim",                            pillar: "Identity", views: 85450,  saves: 1044, shares: 439,  comments: 67  },
+    { topic: "ALHAMDULILLAH for Friends",                         pillar: "Faith",    views: 72411,  saves: 610,  shares: 609,  comments: 63  },
+    { topic: "\"Sorry I got plans\" — The Boring Muslim",         pillar: "Identity", views: 53255,  saves: 398,  shares: 325,  comments: 22  },
+    { topic: "My Peace looks like this — self-care reel",         pillar: "Mindset",  views: 34243,  saves: 204,  shares: 237,  comments: 26  },
+  ],
+
+  // ── Content Pillars (% of posts) ──
+  pillars: [
+    { name: "Identity",       pct: 28, color: "#3b82f6" },
+    { name: "Mindset",        pct: 22, color: "#a78bfa" },
+    { name: "Transformation", pct: 20, color: "#34d399" },
+    { name: "Faith / Deen",   pct: 14, color: "#f59e0b" },
+    { name: "Nutrition",      pct: 10, color: "#f87171" },
+    { name: "The Process",    pct: 6,  color: "#60a5fa" },
+  ],
+};
+</script>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="logo">Bakar <span>Fitness</span></div>
+    <div class="badge">COMMAND CENTRE</div>
+  </div>
+  <div class="header-right">
+    <span class="last-updated" id="lastUpdatedLabel"></span>
+    <a class="ig-link" href="https://instagram.com/bakarfitness" target="_blank">@bakarfitness ↗</a>
+  </div>
+</div>
+
+<!-- GOAL BANNER -->
+<div class="goal-banner">
+  <div class="banner-item">
+    <div class="banner-val" id="b-days">—</div>
+    <div class="banner-lbl">Days to Sep 30 Goal</div>
+  </div>
+  <div class="banner-divider"></div>
+  <div class="banner-item">
+    <div class="banner-val red" id="b-gap">—</div>
+    <div class="banner-lbl">Revenue Gap This Month</div>
+  </div>
+  <div class="banner-divider"></div>
+  <div class="banner-item">
+    <div class="banner-val amber" id="b-closes">—</div>
+    <div class="banner-lbl">Closes Needed @ $1,200</div>
+  </div>
+  <div class="banner-divider"></div>
+  <div class="banner-item">
+    <div class="banner-val green" id="b-spots">—</div>
+    <div class="banner-lbl">Client Spots Open</div>
+  </div>
+  <div class="banner-divider"></div>
+  <div class="banner-item">
+    <div class="banner-val blue" id="b-followers">—</div>
+    <div class="banner-lbl">Followers → 10K Goal</div>
+  </div>
+  <div class="banner-divider"></div>
+  <div class="banner-item">
+    <div class="banner-val" id="b-reels">—</div>
+    <div class="banner-lbl">Reels This Week</div>
+  </div>
+</div>
+
+<!-- METRICS STRIP -->
+<div class="metrics-strip">
+  <div class="metric-chip"><div class="val blue" id="m-followers"></div><div class="lbl">Followers</div><div class="chg" id="m-newf"></div></div>
+  <div class="metric-chip"><div class="val" id="m-impressions"></div><div class="lbl">Impressions</div></div>
+  <div class="metric-chip"><div class="val" id="m-reach"></div><div class="lbl">Reach</div></div>
+  <div class="metric-chip"><div class="val" id="m-visits"></div><div class="lbl">Profile Visits</div></div>
+  <div class="metric-chip"><div class="val" id="m-engaged"></div><div class="lbl">Accts Engaged</div></div>
+  <div class="metric-chip"><div class="val purple" id="m-engRate"></div><div class="lbl">Engagement %</div></div>
+  <div class="metric-chip"><div class="val" id="m-linkTaps"></div><div class="lbl">Link Taps</div></div>
+  <div class="metric-chip"><div class="val green" id="m-revenue"></div><div class="lbl">Revenue CAD</div></div>
+  <div class="metric-chip"><div class="val amber" id="m-mrr"></div><div class="lbl">Stripe MRR</div></div>
+  <div class="metric-chip"><div class="val" id="m-clients"></div><div class="lbl">Active Clients</div></div>
+  <div class="metric-chip"><div class="val" id="m-posts"></div><div class="lbl">Posts / Month</div></div>
+  <div class="metric-chip"><div class="val amber" id="m-weekReels"></div><div class="lbl">Reels / Week</div></div>
+</div>
+
+<!-- ROW 1 -->
+<div class="section-label">Growth & Revenue</div>
+<div class="main">
+
+  <!-- Growth Chart -->
+  <div class="card" style="grid-column:1;grid-row:1;">
+    <div class="card-title">Follower & Reach Trend</div>
+    <div class="card-subtitle" id="growthSubtitle"></div>
+    <div class="chart-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#60a5fa"></div>Followers</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>Impressions</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#34d399"></div>Reach</div>
+    </div>
+    <canvas id="growthChart" height="155"></canvas>
+  </div>
+
+  <!-- Revenue Countdown -->
+  <div class="card" style="grid-column:2;grid-row:1 / span 2;">
+    <div class="card-title">Revenue Countdown</div>
+    <div class="card-subtitle">Goal: $20,000 CAD / month by Sep 2026</div>
+    <div class="revenue-big" id="revBig">$0</div>
+    <div style="font-size:11px;color:#4b5563;margin-bottom:12px;">this month</div>
+    <div class="rev-bar-track"><div class="rev-bar-fill" id="revBar" style="width:2%"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:9px;color:#374151;margin-bottom:14px;"><span>$0</span><span>$20K goal</span></div>
+    <div class="rev-row"><span class="rl">Gap to goal</span><span class="rv red" id="revGap">—</span></div>
+    <div class="rev-row"><span class="rl">Closes needed</span><span class="rv amber" id="revCloses">—</span></div>
+    <div class="rev-row"><span class="rl">Stripe balance</span><span class="rv green" id="revBalance">—</span></div>
+    <div class="rev-row"><span class="rl">Stripe MRR</span><span class="rv amber" id="revMRR">—</span></div>
+    <div class="rev-row"><span class="rl">Active clients</span><span class="rv" id="revClients">—</span></div>
+    <div class="rev-row"><span class="rl">Avg deal value</span><span class="rv" id="revDeal">—</span></div>
+    <div class="rev-row"><span class="rl">Spots open</span><span class="rv green" id="revSpots">—</span></div>
+    <div style="margin-top:16px;">
+      <div class="card-title" style="margin-bottom:8px;">Goals — Sep 30, 2026</div>
+      <div style="font-size:10px;color:#374151;margin-bottom:12px;" id="daysRemaining"></div>
+      <div id="goalsList"></div>
+    </div>
+  </div>
+
+  <!-- Content Intel -->
+  <div class="card" style="grid-column:3;grid-row:1 / span 2;">
+    <div class="card-title">Content Rate of Return</div>
+    <div class="card-subtitle">Save % · Share % · Viral Score per reel</div>
+    <div id="intelList"></div>
+  </div>
+
+  <!-- Top Reels Table -->
+  <div class="card" style="grid-column:1;grid-row:2;">
+    <div class="card-title">Top Performing Reels — All Time</div>
+    <div class="card-subtitle">Ranked by views · saves & shares = reach multipliers</div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>Hook / Topic</th><th>Pillar</th>
+          <th>👁 Views</th><th>🔖 Saves</th><th>↗ Shares</th><th>Save%</th><th>Share%</th>
+        </tr>
+      </thead>
+      <tbody id="reelsBody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ROW 2: Pillars + Weekly Tracker -->
+<div class="section-label">Content Strategy</div>
+<div class="main" style="grid-template-columns: 1fr 310px 300px;">
+
+  <!-- Format Performance -->
+  <div class="card" style="grid-column:1;">
+    <div class="card-title">Format Performance</div>
+    <div class="card-subtitle">Total views by content type this month</div>
+    <div id="formatBars"></div>
+    <div style="margin-top:18px;max-width:180px;margin-left:auto;margin-right:auto;">
+      <canvas id="formatChart" height="160"></canvas>
+    </div>
+  </div>
+
+  <!-- Pillars -->
+  <div class="card" style="grid-column:2;">
+    <div class="card-title">Content Pillars</div>
+    <div class="card-subtitle">% of posts — Faith punches above its weight</div>
+    <canvas id="pillarsChart" height="170"></canvas>
+    <div class="pillar-legend" id="pillarLegend"></div>
+  </div>
+
+  <!-- Weekly Tracker -->
+  <div class="card" style="grid-column:3;">
+    <div class="card-title">Weekly Output Tracker</div>
+    <div class="card-subtitle">Goal: 7 reels per week — consistency is the edge</div>
+    <div class="week-days-label">
+      <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span>
+    </div>
+    <div class="week-grid" id="weekGrid"></div>
+    <div style="font-size:10px;color:#4b5563;margin-bottom:16px;" id="weekStatus"></div>
+    <div class="card-title" style="margin-bottom:10px;">Posting Stats</div>
+    <div class="rev-row"><span class="rl">Posts this month</span><span class="rv" id="ps-posts"></span></div>
+    <div class="rev-row"><span class="rl">Reels this week</span><span class="rv amber" id="ps-week"></span></div>
+    <div class="rev-row"><span class="rl">Weekly goal</span><span class="rv">7 reels</span></div>
+    <div class="rev-row"><span class="rl">Monthly pace</span><span class="rv green" id="ps-pace"></span></div>
+  </div>
+
+</div>
+
+<!-- SALES PIPELINE -->
+<div class="section-label">Sales Pipeline</div>
+<div class="outreach-strip">
+  <div class="outreach-card"><div class="outreach-val" id="o-dms">—</div><div class="outreach-lbl">DMs Sent</div><div class="outreach-sub">This month</div></div>
+  <div class="outreach-card"><div class="outreach-val" id="o-calls">—</div><div class="outreach-lbl">Calls Booked</div><div class="outreach-sub">From DMs</div></div>
+  <div class="outreach-card"><div class="outreach-val" id="o-completed">—</div><div class="outreach-lbl">Calls Done</div><div class="outreach-sub">Showed up</div></div>
+  <div class="outreach-card"><div class="outreach-val" id="o-closed">—</div><div class="outreach-lbl">Closed</div><div class="outreach-sub">Paid this month</div></div>
+  <div class="outreach-card"><div class="outreach-val green" id="o-revenue">$0</div><div class="outreach-lbl">Revenue Closed</div><div class="outreach-sub">Goal: $20K CAD</div></div>
+</div>
+
+<!-- CONVERSION FUNNEL -->
+<div style="padding: 12px 24px 0;">
+  <div class="card">
+    <div class="card-title">Conversion Funnel</div>
+    <div class="card-subtitle">Where are deals dropping? DMs → Calls → Closes</div>
+    <div class="funnel-wrap" id="funnelWrap"></div>
+  </div>
+</div>
+
+<!-- VIRAL FORMULA + ICP -->
+<div class="section-label" style="margin-top:14px;">Insights & Strategy</div>
+<div class="two-col">
+  <div class="card">
+    <div class="card-title" style="margin-bottom:12px;">Your Viral Formula</div>
+    <div id="viralInsights"></div>
+  </div>
+  <div class="card">
+    <div class="card-title" style="margin-bottom:12px;">Your Offer & ICP — "Steve"</div>
+    <div class="icp-row"><span class="ik">Offer</span><span class="iv">4-Month Online Fitness Coaching</span></div>
+    <div class="icp-row"><span class="ik">Price</span><span class="iv green">$1,200 CAD</span></div>
+    <div class="icp-row"><span class="ik">ICP</span><span class="iv">Muslim men, 18–30</span></div>
+    <div class="icp-row"><span class="ik">Core pain</span><span class="iv">No consistency, no structure</span></div>
+    <div class="icp-row"><span class="ik">What they want</span><span class="iv">Discipline, identity, purpose</span></div>
+    <div class="icp-row"><span class="ik">Content that converts</span><span class="iv amber">Faith + Identity pillars</span></div>
+    <div class="icp-row"><span class="ik">Viral trigger</span><span class="iv">Shares (9,748 on A HARAM)</span></div>
+    <div class="icp-row"><span class="ik">Content framework</span><span class="iv">Hook → Context → Tension → Resolution</span></div>
+    <div class="icp-row"><span class="ik">Stripe balance</span><span class="iv green" id="icpBalance">—</span></div>
+    <div class="icp-row"><span class="ik">Stripe MRR</span><span class="iv amber" id="icpMRR">—</span></div>
+  </div>
+</div>
+
+<div style="height: 32px;"></div>
+
+<!-- ══════════════════════════
+     RENDER ENGINE — do not edit
+     ══════════════════════════ -->
+<script>
+function fmt(n) {
+  if (n === null || n === undefined) return "—";
+  if (n === 0) return "0";
+  if (n >= 1000000) return (n/1000000).toFixed(1) + "M";
+  if (n >= 1000) return (n/1000).toFixed(1) + "K";
+  return n.toLocaleString();
+}
+function fmtMoney(n) {
+  if (n === null || n === undefined) return "—";
+  return "$" + n.toLocaleString();
+}
+function pct(val, total) {
+  return total > 0 ? Math.min(100, Math.round(val / total * 100)) : 0;
+}
+function pillarClass(p) {
+  const m = { "Identity":"pillar-identity","Mindset":"pillar-mindset","Nutrition":"pillar-nutrition","Transformation":"pillar-transformation","Faith":"pillar-faith","Faith / Deen":"pillar-faith","The Process":"pillar-process" };
+  return m[p] || "pillar-identity";
+}
+
+// Days until goal
+const goalDate = new Date(DATA.goalDate);
+const today = new Date("2026-05-15");
+const daysLeft = Math.ceil((goalDate - today) / (1000*60*60*24));
+const revGap = Math.max(0, DATA.revenueGoal - DATA.revenueThisMonth);
+const closesNeeded = Math.ceil(revGap / DATA.avgDealValue);
+const spotsOpen = DATA.clientSpotsTotal - DATA.clientsActive;
+
+// Header
+document.getElementById("lastUpdatedLabel").textContent = "Updated: " + DATA.lastUpdated;
+
+// Goal Banner
+document.getElementById("b-days").textContent = daysLeft;
+document.getElementById("b-gap").textContent = "$" + revGap.toLocaleString();
+document.getElementById("b-closes").textContent = closesNeeded + " closes";
+document.getElementById("b-spots").textContent = spotsOpen + " open";
+document.getElementById("b-followers").textContent = DATA.followers.toLocaleString() + " / 10K";
+document.getElementById("b-reels").textContent = DATA.reelsThisWeek + " / " + DATA.reelGoalPerWeek;
+
+// Metrics Strip
+document.getElementById("m-followers").textContent = DATA.followers.toLocaleString();
+document.getElementById("m-newf").textContent = DATA.newFollowers > 0 ? "+" + fmt(DATA.newFollowers) + " this wk" : "";
+document.getElementById("m-impressions").textContent = fmt(DATA.impressions);
+document.getElementById("m-reach").textContent = fmt(DATA.reach);
+document.getElementById("m-visits").textContent = fmt(DATA.profileVisits);
+document.getElementById("m-engaged").textContent = fmt(DATA.accountsEngaged);
+document.getElementById("m-engRate").textContent = DATA.engagementRate + "%";
+document.getElementById("m-linkTaps").textContent = fmt(DATA.linkTaps);
+document.getElementById("m-revenue").textContent = fmtMoney(DATA.revenueThisMonth);
+document.getElementById("m-mrr").textContent = fmtMoney(DATA.mrr);
+document.getElementById("m-clients").textContent = DATA.clientsActive;
+document.getElementById("m-posts").textContent = DATA.postsThisMonth;
+document.getElementById("m-weekReels").textContent = DATA.reelsThisWeek + "/" + DATA.reelGoalPerWeek;
+
+// Revenue Countdown
+document.getElementById("revBig").textContent = fmtMoney(DATA.revenueThisMonth);
+const revPct = pct(DATA.revenueThisMonth, DATA.revenueGoal);
+document.getElementById("revBar").style.width = Math.max(2, revPct) + "%";
+document.getElementById("revGap").textContent = "$" + revGap.toLocaleString() + " CAD";
+document.getElementById("revCloses").textContent = closesNeeded + " @ $" + DATA.avgDealValue.toLocaleString();
+document.getElementById("revBalance").textContent = "$" + DATA.stripeBalance.toLocaleString() + " CAD";
+document.getElementById("revMRR").textContent = "$" + DATA.mrr + "/mo";
+document.getElementById("revClients").textContent = DATA.clientsActive + " / " + DATA.clientSpotsTotal + " spots";
+document.getElementById("revDeal").textContent = "$" + DATA.avgDealValue.toLocaleString() + " CAD";
+document.getElementById("revSpots").textContent = spotsOpen + " spots available";
+
+// Goals
+document.getElementById("daysRemaining").textContent = daysLeft + " days remaining until Sep 30, 2026";
+const goals = [
+  { name: "Followers",        icon: "👥", current: DATA.followers,       target: DATA.followersGoal,    unit: "" },
+  { name: "Revenue / Month",  icon: "💰", current: DATA.revenueThisMonth, target: DATA.revenueGoal,      unit: "$" },
+  { name: "Active Clients",   icon: "🏋️", current: DATA.clientsActive,    target: DATA.clientSpotsTotal, unit: "" },
+  { name: "Reels This Week",  icon: "🎬", current: DATA.reelsThisWeek,    target: DATA.reelGoalPerWeek,  unit: "" },
+];
+const goalsList = document.getElementById("goalsList");
+goals.forEach(g => {
+  const p = pct(g.current, g.target);
+  const cls = p >= 80 ? "" : p >= 40 ? "warning" : "danger";
+  goalsList.innerHTML += `<div class="goal-item">
+    <div class="goal-header">
+      <div class="goal-name"><span>${g.icon}</span>${g.name}</div>
+      <div class="goal-val">${g.unit}${g.current.toLocaleString()} / ${g.unit}${g.target.toLocaleString()}</div>
+    </div>
+    <div class="goal-track"><div class="goal-fill ${cls}" style="width:${Math.max(2,p)}%"></div></div>
+  </div>`;
+});
+
+// Growth Chart
+const gh = DATA.growthHistory;
+document.getElementById("growthSubtitle").textContent = gh.labels[0] + " – " + gh.labels[gh.labels.length - 1];
+new Chart(document.getElementById("growthChart"), {
+  type: "line",
+  data: {
+    labels: gh.labels,
+    datasets: [
+      { label: "Followers",    data: gh.followers,   borderColor: "#60a5fa", backgroundColor: "rgba(96,165,250,0.08)", tension: 0.4, fill: true,  pointRadius: 3 },
+      { label: "Impressions",  data: gh.impressions,  borderColor: "#f59e0b", backgroundColor: "transparent",           tension: 0.4, fill: false, pointRadius: 3 },
+      { label: "Reach",        data: gh.reach,        borderColor: "#34d399", backgroundColor: "transparent",           tension: 0.4, fill: false, pointRadius: 3 },
+    ],
+  },
+  options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { grid: { color: "#1e2a3a" }, ticks: { color: "#6b7280", font: { size: 9 } } }, y: { grid: { color: "#1e2a3a" }, ticks: { color: "#6b7280", font: { size: 9 } } } } },
+});
+
+// Content Intel
+const intelList = document.getElementById("intelList");
+DATA.topReels.forEach(r => {
+  const savePct = r.views > 0 ? (r.saves / r.views * 100).toFixed(2) : "0";
+  const sharePct = r.views > 0 ? (r.shares / r.views * 100).toFixed(2) : "0";
+  const viral = r.views > 0 ? ((r.saves + r.shares) / r.views * 100).toFixed(2) : "0";
+  const short = r.topic.length > 34 ? r.topic.slice(0, 34) + "…" : r.topic;
+  intelList.innerHTML += `<div class="intel-item">
+    <div class="intel-topic">${short}</div>
+    <div class="intel-row">
+      <div class="intel-stat"><div class="iv">${fmt(r.views)}</div><div class="il">Views</div></div>
+      <div class="intel-stat saves"><div class="iv">${savePct}%</div><div class="il">Save %</div></div>
+      <div class="intel-stat shares"><div class="iv">${sharePct}%</div><div class="il">Share %</div></div>
+      <div class="intel-stat viral"><div class="iv">${viral}%</div><div class="il">Viral Score</div></div>
+    </div>
+  </div>`;
+});
+
+// Top Reels Table
+const reelsBody = document.getElementById("reelsBody");
+DATA.topReels.forEach((r, i) => {
+  const savePct = r.views > 0 ? (r.saves / r.views * 100).toFixed(1) + "%" : "—";
+  const sharePct = r.views > 0 ? (r.shares / r.views * 100).toFixed(1) + "%" : "—";
+  reelsBody.innerHTML += `<tr>
+    <td class="rank">${i+1}</td>
+    <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.topic}</td>
+    <td><span class="pillar-tag ${pillarClass(r.pillar)}">${r.pillar}</span></td>
+    <td class="views">${fmt(r.views)}</td>
+    <td>${fmt(r.saves)}</td>
+    <td>${fmt(r.shares)}</td>
+    <td class="rate-save">${savePct}</td>
+    <td class="rate-share">${sharePct}</td>
+  </tr>`;
+});
+
+// Format Bars
+const maxFmtViews = Math.max(...DATA.formats.map(f => f.views));
+const fmtBarColors = ["bar-blue","bar-amber","bar-red"];
+const formatContainer = document.getElementById("formatBars");
+DATA.formats.forEach((f, i) => {
+  const p = maxFmtViews > 0 ? pct(f.views, maxFmtViews) : 2;
+  formatContainer.innerHTML += `<div class="format-bar-wrap">
+    <div class="format-label"><span>${f.name}</span><span>${fmt(f.views)}</span></div>
+    <div class="bar-track"><div class="bar-fill ${fmtBarColors[i]}" style="width:${Math.max(2,p)}%"></div></div>
+  </div>`;
+});
+new Chart(document.getElementById("formatChart"), {
+  type: "doughnut",
+  data: { labels: DATA.formats.map(f => f.name), datasets: [{ data: DATA.formats.map(f => f.views), backgroundColor: ["#3b82f6","#f59e0b","#f87171"], borderColor: "#0d1117", borderWidth: 2 }] },
+  options: { responsive: true, plugins: { legend: { display: true, position: "bottom", labels: { color: "#9ca3af", font: { size: 10 }, boxWidth: 10 } }, tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${fmt(ctx.raw)}` } } }, cutout: "55%" },
+});
+
+// Pillars
+new Chart(document.getElementById("pillarsChart"), {
+  type: "doughnut",
+  data: { labels: DATA.pillars.map(p => p.name), datasets: [{ data: DATA.pillars.map(p => p.pct), backgroundColor: DATA.pillars.map(p => p.color), borderColor: "#0d1117", borderWidth: 3 }] },
+  options: { responsive: true, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw}%` } } }, cutout: "60%" },
+});
+const pillarLegend = document.getElementById("pillarLegend");
+DATA.pillars.forEach(p => {
+  pillarLegend.innerHTML += `<div class="pillar-legend-item"><div class="pillar-legend-dot" style="background:${p.color}"></div>${p.pct}% ${p.name}</div>`;
+});
+
+// Weekly Tracker (May 15 = Friday = index 4)
+const dayLabels = ["M","T","W","T","F","S","S"];
+const todayIdx = 4; // Friday
+const weekGrid = document.getElementById("weekGrid");
+dayLabels.forEach((d, i) => {
+  const cls = i < DATA.reelsThisWeek ? "week-day posted" : i === todayIdx ? "week-day today" : "week-day";
+  weekGrid.innerHTML += `<div class="${cls}">${i < DATA.reelsThisWeek ? "✓" : d}</div>`;
+});
+document.getElementById("weekStatus").textContent = DATA.reelsThisWeek + "/" + DATA.reelGoalPerWeek + " reels posted this week (Mon–Sun)";
+document.getElementById("ps-posts").textContent = DATA.postsThisMonth;
+document.getElementById("ps-week").textContent = DATA.reelsThisWeek + "/" + DATA.reelGoalPerWeek;
+document.getElementById("ps-pace").textContent = (DATA.postsThisMonth > 0 ? Math.round(DATA.postsThisMonth / 2.5) : "—") + " / week pace";
+
+// Outreach
+document.getElementById("o-dms").textContent = DATA.dmsThisMonth || "—";
+document.getElementById("o-calls").textContent = DATA.callsBooked || "—";
+document.getElementById("o-completed").textContent = DATA.callsCompleted || "—";
+document.getElementById("o-closed").textContent = DATA.closedThisMonth || "—";
+document.getElementById("o-revenue").textContent = fmtMoney(DATA.revenueThisMonth);
+
+// Conversion Funnel
+const funnelSteps = [
+  { label: "DMs Sent",        val: DATA.dmsThisMonth,    color: "#3b82f6" },
+  { label: "Calls Booked",    val: DATA.callsBooked,     color: "#a78bfa" },
+  { label: "Calls Completed", val: DATA.callsCompleted,  color: "#f59e0b" },
+  { label: "Closed ($1,200)", val: DATA.closedThisMonth, color: "#34d399" },
+];
+const maxFunnel = Math.max(...funnelSteps.map(s => s.val || 0), 1);
+const funnelWrap = document.getElementById("funnelWrap");
+funnelSteps.forEach((s, i) => {
+  const w = Math.max(10, pct(s.val || 0, maxFunnel));
+  const conv = i > 0 && funnelSteps[i-1].val > 0 ? Math.round(s.val / funnelSteps[i-1].val * 100) + "% conv" : "";
+  funnelWrap.innerHTML += `<div>
+    <div class="funnel-label"><span>${s.label}</span><span style="color:#6b7280">${conv}</span></div>
+    <div class="funnel-bar-track"><div class="funnel-bar-fill" style="width:${w}%;background:linear-gradient(90deg,${s.color}88,${s.color})">${s.val || "—"}</div></div>
+  </div>`;
+});
+
+// Viral Insights (personalized to Aboubakar's actual data)
+const insights = [
+  { icon: "🔥", text: "<strong>Faith + Identity = your viral engine.</strong> 4 of your top 6 reels are Faith or Identity. Faith is only 14% of your posting schedule — yet it produced your #1 and #4 all-time reels. Post more of it." },
+  { icon: "↗️", text: "<strong>9,748 shares on A HARAM</strong> is elite — average reels get under 100. That 1.52% share rate is what pushed 639K views. When you hit a nerve, people share without being asked." },
+  { icon: "🎬", text: "<strong>B-roll is your format.</strong> Every top reel uses footage + text overlay — not a talking head. The formula: B-roll + identity or faith hook text + Islamic/motivational audio." },
+  { icon: "📌", text: "<strong>The Boring Muslim is a series, not a one-off.</strong> POV: Boring Muslim (85K) + Sorry I got plans (53K) = same character. Build at least 5 more in this series — your audience already buys in." },
+  { icon: "💡", text: "<strong>The Boring Muslim has a 1.22% save rate</strong> — people bookmark it to rewatch. That means it hits the identity deeply. Content that gets saved = content that changes people. Make more like it." },
+];
+const viralInsights = document.getElementById("viralInsights");
+insights.forEach(ins => {
+  viralInsights.innerHTML += `<div class="insight-item"><div class="insight-icon">${ins.icon}</div><div class="insight-text">${ins.text}</div></div>`;
+});
+
+// ICP card
+document.getElementById("icpBalance").textContent = "$" + DATA.stripeBalance.toLocaleString() + " CAD";
+document.getElementById("icpMRR").textContent = "$" + DATA.mrr + " CAD / mo";
+</script>
+</body>
+</html>
